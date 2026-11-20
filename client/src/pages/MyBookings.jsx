@@ -339,6 +339,15 @@ const MyBookings = () => {
                           </div>
                         </div>
 
+                        {booking.status === 'cancelled' && booking.cancelReason && (
+                          <div className="mt-4 bg-red-50/60 border border-red-100 rounded-xl px-4 py-3">
+                            <span className="text-[9px] font-bold text-red-600 uppercase tracking-widest block mb-1">
+                              Cancellation Reason {booking.cancelledBy === 'admin' ? '(by Hotel)' : ''}
+                            </span>
+                            <p className="text-xs text-red-700">{booking.cancelReason}</p>
+                          </div>
+                        )}
+
                         {booking.rooms && booking.rooms.length > 1 && (
                           <div className="mt-4">
                             <span className="text-[9px] font-medium text-gray-400 uppercase tracking-widest block mb-1.5">Booked Rooms</span>

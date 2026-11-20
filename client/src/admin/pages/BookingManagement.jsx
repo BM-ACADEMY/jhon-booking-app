@@ -116,6 +116,10 @@ const BookingManagement = () => {
   const [paymentModalBooking, setPaymentModalBooking] = useState(null);
   const [paymentModalNotes, setPaymentModalNotes] = useState('');
 
+  // Cancel Reason State
+  const [cancellingBooking, setCancellingBooking] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+
   // Add-on Details Modal State
   const [activeAddonsBooking, setActiveAddonsBooking] = useState(null);
 
@@ -163,23 +167,40 @@ const BookingManagement = () => {
   }, [search, statusFilter, sourceFilter, dateFilter, startDate, endDate, itemsPerPage]);
 
   // Update Booking Status Handler
-  const handleUpdateStatus = async (id, status) => {
+  const handleUpdateStatus = async (id, status, extra = {}) => {
     try {
       setActionLoading(true);
-      await api.patch(`/bookings/${id}/status`, { status });
+      await api.patch(`/bookings/${id}/status`, { status, ...extra });
       toast.success(`Booking status updated to ${status}`);
       // Refresh list
-      const updatedBookings = bookings.map(b => b._id === id ? { ...b, status } : b);
+      const updatedBookings = bookings.map(b => b._id === id ? { ...b, status, ...extra } : b);
       setBookings(updatedBookings);
       // Update selected modal details if open
       if (selectedBooking && selectedBooking._id === id) {
-        setSelectedBooking(prev => ({ ...prev, status }));
+        setSelectedBooking(prev => ({ ...prev, status, ...extra }));
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update status');
     } finally {
       setActionLoading(false);
     }
+  };
+
+  // Open the cancel-reason dialog instead of cancelling immediately
+  const handleCancelClick = (booking) => {
+    setCancellingBooking(booking);
+    setCancelReason('');
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancellingBooking) return;
+    if (!cancelReason.trim()) {
+      toast.error('Please enter a reason for cancellation');
+      return;
+    }
+    await handleUpdateStatus(cancellingBooking._id, 'cancelled', { cancelReason: cancelReason.trim() });
+    setCancellingBooking(null);
+    setCancelReason('');
   };
 
   const handleProcessRefund = async () => {
@@ -694,7 +715,17 @@ Thank you!`;
                                 <CheckCircle className="mr-2 h-4 w-4 text-green-600" />
                                 Confirm Booking
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleUpdateStatus(b._id, 'cancelled')} disabled={actionLoading}>
+                              <DropdownMenuItem onClick={() => handleCancelClick(b)} disabled={actionLoading}>
+                                <XCircle className="mr-2 h-4 w-4 text-red-650" />
+                                Cancel Booking
+                              </DropdownMenuItem>
+                            </>
+                          )}
+
+                          {effectiveStatus === 'confirmed' && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => handleCancelClick(b)} disabled={actionLoading}>
                                 <XCircle className="mr-2 h-4 w-4 text-red-650" />
                                 Cancel Booking
                               </DropdownMenuItem>
@@ -955,7 +986,7 @@ Thank you!`;
                 </Button>
                 <Button
                   disabled={actionLoading}
-                  onClick={() => handleUpdateStatus(selectedBooking._id, 'cancelled')}
+                  onClick={() => handleCancelClick(selectedBooking)}
                   variant="destructive"
                   className="h-9"
                 >
@@ -1006,6 +1037,48 @@ Thank you!`;
           <DialogFooter>
             <Button onClick={() => setActiveAddonsBooking(null)} className="h-9 w-full">
               Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Cancel Booking Reason Dialog */}
+      <Dialog open={!!cancellingBooking} onOpenChange={(open) => !open && setCancellingBooking(null)}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <XCircle className="w-5 h-5 text-red-600" />
+              Cancel Booking
+            </DialogTitle>
+            <DialogDescription>
+              {cancellingBooking?.user?.name || cancellingBooking?.guestName || 'Guest'} — Ref #{cancellingBooking?._id?.slice(-8).toUpperCase()}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2 pt-1">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">
+              Reason for cancellation
+            </label>
+            <Textarea
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="e.g. Guest requested cancellation due to change of plans"
+              className="min-h-[90px]"
+            />
+            <p className="text-xs text-gray-400">This reason will be saved on the booking and shown to the guest.</p>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setCancellingBooking(null)} className="h-9">
+              Back
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={actionLoading}
+              onClick={handleConfirmCancel}
+              className="h-9"
+            >
+              {actionLoading ? 'Cancelling...' : 'Confirm Cancellation'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -37,6 +37,8 @@ const bookingSchema = new mongoose.Schema({
   adminUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   adminNotified: { type: Boolean, default: false },
   viewedByAdmin: { type: Boolean, default: false },
+  cancelReason: { type: String, default: '' },
+  cancelledBy: { type: String, enum: ['customer', 'admin', ''], default: '' },
 }, { timestamps: true });
 
 export default mongoose.model('Booking', bookingSchema);

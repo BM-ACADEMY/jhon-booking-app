@@ -69,6 +69,7 @@ const UserManagement = () => {
       setUsers(res.data);
     } catch (err) {
       console.error('Error fetching users:', err);
+      toast.error(err.response?.data?.message || `Failed to load users (${err.message})`);
     } finally {
       setLoading(false);
     }

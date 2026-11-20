@@ -865,7 +865,7 @@ export const createPaymentLink = async (req, res) => {
 
 export const updateBookingStatus = async (req, res) => {
   try {
-    const { status } = req.body;
+    const { status, cancelReason } = req.body;
     const booking = await Booking.findById(req.params.id);
     if (!booking) return res.status(404).json({ message: 'Booking not found' });
 
@@ -874,6 +874,10 @@ export const updateBookingStatus = async (req, res) => {
       booking.paymentStatus = 'paid';
       booking.paidAmount = booking.totalAmount;
       booking.dueAmount = 0;
+    }
+    if (status === 'cancelled') {
+      booking.cancelReason = cancelReason || 'Cancelled by admin';
+      booking.cancelledBy = 'admin';
     }
     await booking.save();
 
@@ -1274,6 +1278,8 @@ export const cancelBooking = async (req, res) => {
 
     // Cancel booking status
     booking.status = 'cancelled';
+    booking.cancelledBy = 'customer';
+    booking.cancelReason = req.body?.cancelReason || 'Cancelled by guest';
     await booking.save();
 
     // Release dates dynamically
