@@ -207,7 +207,7 @@ export const roomToForm = (r, fallbackCategory = '') => ({
   maxOccupancy: r?.maxOccupancy || r?.guests || r?.capacity || 2,
   bedrooms: r?.bedrooms || 1,
   beds: r?.beds || 1,
-  bathrooms: r?.bathrooms || 1,
+  bathrooms: r?.bathrooms ?? 1,
   showers: r?.showers || 0,
   allowExtraBed: r?.allowExtraBed ?? false,
   extraBedCount: r?.extraBedCount || 0,
